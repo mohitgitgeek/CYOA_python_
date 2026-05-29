@@ -1,6 +1,18 @@
 # CYOA_python
 Grade 11 CS Python Project - Choose Your own Adventure.
 
+## GitHub Pages Deployment
+
+This repository now includes a GitHub Actions workflow at `/tmp/workspace/mohitgitgeek/CYOA_python_/.github/workflows/deploy-pages.yml` that deploys the frontend to GitHub Pages on pushes to `main` or `master`.
+
+To enable it in GitHub:
+1. Go to **Settings → Pages**.
+2. Under **Build and deployment**, choose **Source: GitHub Actions**.
+3. Push to `main`/`master` or run the workflow manually from the **Actions** tab.
+
+Published URL:
+- `https://mohitgitgeek.github.io/CYOA_python_/`
+
 Here is a step-by-step procedure to run the app from a user's perspective, including setting up both the backend and frontend.
 
 ### Step-by-Step Procedure

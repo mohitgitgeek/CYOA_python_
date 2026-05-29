@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import Button from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
+import storyData from '../storyData';
 
 const AdventureGame = () => {
   const [gameState, setGameState] = useState('start');
@@ -11,50 +12,53 @@ const AdventureGame = () => {
   const [gameHistory, setGameHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
 
-  const fetchState = async (state) => {
-    try {
-      setLoading(true);
-      const response = await fetch(`http://localhost:5000/api/game/state?state=${state}`);
-      const data = await response.json();
-      setStateData(data.stateData);
+  const fetchState = (state) => {
+    setLoading(true);
+    const currentStateData = storyData[state];
+
+    if (!currentStateData) {
+      setError('Failed to load game state');
       setLoading(false);
-    } catch (err) {
-      setError('Failed to fetch game state');
-      setLoading(false);
+      return;
     }
+
+    setStateData(currentStateData);
+    setError(null);
+    setLoading(false);
   };
 
-  const makeChoice = async (choice) => {
-    try {
-      setLoading(true);
-      const response = await fetch('http://localhost:5000/api/game/choice', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ state: gameState, choice }),
-      });
-      const data = await response.json();
-      
-      // Add current state to history
-      setGameHistory(prev => [...prev, {
-        state: gameState,
-        text: stateData.text,
-        choice: stateData.choices[choice].text
-      }]);
-      
-      setGameState(data.state);
-      setStateData(data.stateData);
-      setLoading(false);
-    } catch (err) {
+  const makeChoice = (choice) => {
+    const selectedChoice = stateData?.choices?.[choice];
+
+    if (!selectedChoice) {
       setError('Failed to process choice');
-      setLoading(false);
+      return;
     }
+
+    const nextState = selectedChoice.next;
+    const nextStateData = storyData[nextState];
+
+    if (!nextStateData) {
+      setError('Failed to process choice');
+      return;
+    }
+
+    // Add current state to history
+    setGameHistory(prev => [...prev, {
+      state: gameState,
+      text: stateData.text,
+      choice: selectedChoice.text
+    }]);
+
+    setGameState(nextState);
+    setStateData(nextStateData);
+    setError(null);
   };
 
   const restartGame = () => {
     setGameState('start');
     setGameHistory([]);
+    setError(null);
     fetchState('start');
   };
 
