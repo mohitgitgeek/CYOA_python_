@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Choose Your Own Adventure</title>
+  <style>
+    body { font-family: Georgia, 'Times New Roman', serif; margin: 0; min-height: 100vh;
+      background: radial-gradient(circle at 30% 20%, #1b2735, #090a0f); color: #e8e6e3; }
+    main { max-width: 640px; margin: 0 auto; padding: 40px 20px; }
+    h1 { text-align: center; font-size: 1.6rem; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px; padding: 26px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+    .story { font-size: 1.15rem; line-height: 1.6; margin-bottom: 22px; }
+    button { display: block; width: 100%; text-align: left; margin: 10px 0; padding: 14px 16px;
+      background: rgba(125,180,255,0.12); color: #e8e6e3; border: 1px solid rgba(125,180,255,0.3);
+      border-radius: 10px; cursor: pointer; font-size: 1rem; font-family: inherit; transition: .15s; }
+    button:hover { background: rgba(125,180,255,0.25); transform: translateX(3px); }
+    button.recommended { border-color: #ffd166; box-shadow: 0 0 0 1px #ffd16655; }
+    .tag { font-size: 0.72rem; color: #ffd166; margin-left: 8px; }
+    .ending { text-align: center; font-size: 1.4rem; margin: 16px 0; }
+    .restart { background: #2ea043; border-color: #2ea043; text-align: center; }
+    .meta { text-align: center; color: #8a93a3; font-size: 0.82rem; margin-top: 18px; }
+    .history { margin-top: 24px; font-size: 0.9rem; color: #b8c0cc; }
+    .history li { margin: 6px 0; }
+    a.link { color: #7db4ff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🌲 Choose Your Own Adventure</h1>
+    <div class="card">
+      <div class="story" id="story">Loading your adventure…</div>
+      <div id="choices"></div>
+      <div id="ending" style="display:none">
+        <div class="ending" id="ending-emoji"></div>
+        <button class="restart" id="restart">↺ Play again</button>
+      </div>
+    </div>
+    <div class="meta" id="meta"></div>
+    <ul class="history" id="history"></ul>
+  </main>
+
+  <script>
+    const API_BASE = window.API_BASE || "";
+    let sessionId = null, state = "start", stateData = null;
+
+    async function api(path, opts) {
+      const r = await fetch(API_BASE + path, opts);
+      if (!r.ok) throw new Error("api " + r.status);
+      return r.json();
+    }
+
+    async function start() {
+      const d = await api("/api/game/start", { method: "POST" });
+      sessionId = d.session_id;
+      apply(d);
+    }
+
+    function apply(d) {
+      state = d.state; stateData = d.stateData;
+      document.getElementById("story").textContent = stateData.text;
+      const choicesEl = document.getElementById("choices");
+      const endingEl = document.getElementById("ending");
+      choicesEl.innerHTML = "";
+
+      if (stateData.is_ending) {
+        endingEl.style.display = "";
+        document.getElementById("ending-emoji").textContent = stateData.outcome === "win" ? "🎉 You win!" : "💀 You lose!";
+      } else {
+        endingEl.style.display = "none";
+        Object.keys(stateData.choices).forEach((key) => {
+          const b = document.createElement("button");
+          const recommended = d.recommendation && d.recommendation === key;
+          if (recommended) b.className = "recommended";
+          b.innerHTML = stateData.choices[key].text + (recommended ? '<span class="tag">★ AI suggests</span>' : "");
+          b.onclick = () => choose(key);
+          choicesEl.appendChild(b);
+        });
+      }
+      if (d.recommendation) {
+        document.getElementById("meta").innerHTML =
+          'An AI guide (RandomForest, trained on past playthroughs) is highlighting a recommended choice.';
+      } else {
+        document.getElementById("meta").textContent =
+          "The AI guide starts giving recommendations once enough playthroughs are recorded.";
+      }
+      loadHistory();
+    }
+
+    async function choose(key) {
+      const d = await api("/api/game/choice", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, state, choice: key })
+      });
+      sessionId = d.session_id;
+      apply(d);
+    }
+
+    async function loadHistory() {
+      if (!sessionId) return;
+      try {
+        const d = await api("/api/game/history?session_id=" + sessionId);
+        const el = document.getElementById("history");
+        el.innerHTML = d.history.length ? "<strong>Your path:</strong>" : "";
+        d.history.forEach((h) => {
+          const li = document.createElement("li");
+          li.textContent = `${h.state} → choice ${h.choice} → ${h.next_state}`;
+          el.appendChild(li);
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById("restart").onclick = start;
+    start().catch(() => {
+      document.getElementById("story").textContent =
+        "Could not reach the backend. Run: python cyoa.py (in backend/), then reload.";
+    });
+  </script>
+</body>
+</html>

@@ -1,6 +1,36 @@
 # CYOA_python
 Grade 11 CS Python Project - Choose Your own Adventure.
 
+## Full-stack app (frontend + backend + DB + ML)
+
+- **Backend:** Flask (`backend/cyoa.py`) exposing a REST API to play the branching story.
+- **Database:** SQLite via SQLAlchemy (`backend/cyoa.db`) records every session and every choice.
+- **Machine Learning:** a scikit-learn **RandomForest** learns from completed playthroughs and recommends
+  the choice most likely to lead to a winning ending (returned as `recommendation` and highlighted in the UI).
+- **Frontend (two options):**
+  - `backend/play.html` — a self-contained themed UI served by Flask at `/` that plays through the API
+    (this exercises the DB + ML out of the box).
+  - `frontend/` — a React (create-react-app) client. It runs fully client-side from `storyData.js`, and when
+    `REACT_APP_API_BASE` points at the backend it also records choices to the DB and shows the AI's suggested choice.
+
+### Run the backend
+
+```sh
+cd backend
+pip install -r requirements.txt
+python cyoa.py
+# open http://localhost:5000  (play.html)
+```
+
+### Run the React frontend
+
+```sh
+cd frontend
+npm install
+# optional: set REACT_APP_API_BASE=http://localhost:5000 to connect to the backend
+npm start
+```
+
 ## GitHub Pages Deployment
 
 This repository now includes a GitHub Actions workflow at `/tmp/workspace/mohitgitgeek/CYOA_python_/.github/workflows/deploy-pages.yml` that deploys the frontend to GitHub Pages on pushes to `main` or `master`.
