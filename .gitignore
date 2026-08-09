@@ -4,3 +4,6 @@ __pycache__/
 backend/cyoa.db
 venv/
 .venv/
+node_modules/
+frontend/node_modules/
+frontend/build/
